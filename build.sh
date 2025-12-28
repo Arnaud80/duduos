@@ -1,29 +1,28 @@
 #!/bin/sh
 
-# Set up environment for cross-compilation
-export PATH="$HOME/opt/cross/bin:$PATH"
+# Download the latest Limine binary release for the 10.x branch.
+git clone https://codeberg.org/Limine/Limine.git limine --branch=v10.x-binary --depth=1
 
-# Define directories
-SRC="$HOME/Documents/visualStudio/duduos/src"
-BIN="$HOME/Documents/visualStudio/duduos/bin"
-OBJ="$HOME/Documents/visualStudio/duduos/obj"
-ISO="$HOME/Documents/visualStudio/duduos/iso"
+# Build "limine" utility.
+make -C limine
 
-# Compile the bootloader
-i686-elf-as ${SRC}/boot.s -o ${OBJ}/boot.o
-# Compile the kernel
-i686-elf-gcc -c ${SRC}/kernel.c -o ${OBJ}/kernel.o -std=gnu99 -ffreestanding -O2 -Wall -Wextra
-# Link the kernel and bootloader
-i686-elf-gcc -T linker.ld -o ${BIN}/duduos.bin -ffreestanding -O2 -nostdlib ${OBJ}/boot.o ${OBJ}/kernel.o -lgcc
+# Copy the relevant files over.
+mkdir -p iso/boot/limine
+cp -v bin/duduos iso/boot/
+cp -v limine.conf limine/limine-bios.sys limine/limine-bios-cd.bin \
+      limine/limine-uefi-cd.bin iso/boot/limine/
 
-# Verify multiboot compliance and create ISO
-if grub-file --is-x86-multiboot ${BIN}/duduos.bin; then
-  echo multiboot confirmed
+# Create the EFI boot tree and copy Limine's EFI executables over.
+mkdir -p iso/EFI/BOOT
+cp -v limine/BOOTX64.EFI iso/EFI/BOOT/
+cp -v limine/BOOTIA32.EFI iso/EFI/BOOT/
 
-  mkdir -p ${ISO}/boot/grub
-  cp ${BIN}/duduos.bin ${ISO}/boot/duduos.bin
-  cp ${SRC}/grub.cfg ${ISO}/boot/grub/grub.cfg
-  grub-mkrescue -o ${ISO}/duduos.iso ${ISO}
-else
-  echo the file is not multiboot
-fi
+# Create the bootable ISO.
+xorriso -as mkisofs -R -r -J -b boot/limine/limine-bios-cd.bin \
+        -no-emul-boot -boot-load-size 4 -boot-info-table -hfsplus \
+        -apm-block-size 2048 --efi-boot boot/limine/limine-uefi-cd.bin \
+        -efi-boot-part --efi-boot-image --protective-msdos-label \
+        iso -o duduos.iso
+
+# Install Limine stage 1 and 2 for legacy BIOS boot.
+./limine/limine bios-install duduos.iso
