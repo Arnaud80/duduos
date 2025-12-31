@@ -9,4 +9,4 @@ iso/boot/limine/limine-bios.sys
 iso/boot/limine/limine-uefi-cd.bin
 iso/boot/limine/limine.conf
 duduos.iso
-limine*
+limine
