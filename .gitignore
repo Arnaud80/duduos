@@ -1,0 +1,12 @@
+bin/duduos
+obj/src/main.c.d
+obj/src/main.c.o
+iso/EFI/BOOT/BOOTIA32.EFI
+iso/EFI/BOOT/BOOTX64.EFI
+iso/boot/duduos
+iso/boot/limine/limine-bios-cd.bin
+iso/boot/limine/limine-bios.sys
+iso/boot/limine/limine-uefi-cd.bin
+iso/boot/limine/limine.conf
+duduos.iso
+limine
