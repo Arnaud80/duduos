@@ -4,6 +4,7 @@ mformat -i img/usb.img -f 1440 ::
 mmd -i img/usb.img ::/EFI
 mmd -i img/usb.img ::/EFI/BOOT
 mcopy -i img/usb.img bin/BOOTX64.EFI ::/EFI/BOOT
+mcopy -i img/usb.img kernel/bin/kernel.elf ::/
 
 # To boot the UEFI application using QEMU
 # qemu-system-x86_64 \
@@ -14,4 +15,8 @@ mcopy -i img/usb.img bin/BOOTX64.EFI ::/EFI/BOOT
 #     -device qemu-xhci,id=xhci \
 #     -device usb-storage,bus=xhci.0,drive=usbdrive,removable=on \
 #     -machine q35 \
-#     -m 2G
+#     -m 2G \
+#     -cpu qemu64,+slowdown
+
+# -s -S  # For debugging with gdb
+# gdb -ex "target remote :1234" -ex "stepi"

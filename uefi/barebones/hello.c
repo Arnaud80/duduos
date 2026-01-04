@@ -3,30 +3,24 @@
 
 EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 {
-    EFI_STATUS Status;
+    InitializeLib(ImageHandle, SystemTable);  // <-- THIS IS REQUIRED
+
+    Print(L"Hello World from Hello! Press any key to continue...\r\n");
+
+    // Now wait for a key — this works reliably after InitializeLib
     EFI_INPUT_KEY Key;
+    uefi_call_wrapper(ST->ConIn->Reset, 2, ST->ConIn, FALSE);
 
-    /* Store the system table for future use in other functions */
-    ST = SystemTable;
+    while (uefi_call_wrapper(ST->ConIn->ReadKeyStroke, 2, ST->ConIn, &Key) == EFI_NOT_READY)
+        ;  // Empty loop — waits forever until a key is pressed
 
-    /* Say hi */
-    Status = ST->ConOut->OutputString(ST->ConOut, L"Hello World\r\n"); // EFI Applications use Unicode and CRLF, a la Windows
-    if (EFI_ERROR(Status))
-        return Status;
+    // Print the key info
+    Print(L"Key pressed: ScanCode=%d, UnicodeChar=%d\r\n", Key.ScanCode, Key.UnicodeChar);
+    Print(L"Waiting for 2 secondes ...\r\n");
 
-    /* Now wait for a keystroke before continuing, otherwise your
-       message will flash off the screen before you see it.
+    // *** ADD 2-SECOND DELAY HERE ***
+    uefi_call_wrapper(BS->Stall, 1, 2000000);
+    Print(L"Let's launch the Kernel now ...\r\n");
 
-       First, we need to empty the console input buffer to flush
-       out any keystrokes entered before this point */
-    Status = ST->ConIn->Reset(ST->ConIn, FALSE);
-    if (EFI_ERROR(Status))
-        return Status;
-
-    /* Now wait until a key becomes available.  This is a simple
-       polling implementation.  You could try and use the WaitForKey
-       event instead if you like */
-    while ((Status = ST->ConIn->ReadKeyStroke(ST->ConIn, &Key)) == EFI_NOT_READY) ;
-
-    return Status;
+    return EFI_SUCCESS;
 }
