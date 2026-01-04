@@ -15,3 +15,6 @@ uefi/barebones/bin/*
 uefi/barebones/img/*
 .gitignore
 uefi/efiapp/main.o
+uefi/barebones/kernel/bin/kernel.elf
+babyBL/src/step2/bin/boot.bin
+uefi/barebones/kernel/obj/kernel.o
