@@ -10,3 +10,11 @@ iso/boot/limine/limine-uefi-cd.bin
 iso/boot/limine/limine.conf
 duduos.iso
 limine
+uefi/barebones/obj/*
+uefi/barebones/bin/*
+uefi/barebones/img/*
+.gitignore
+uefi/efiapp/main.o
+uefi/barebones/kernel/bin/kernel.elf
+babyBL/src/step2/bin/boot.bin
+uefi/barebones/kernel/obj/kernel.o
