@@ -18,3 +18,10 @@ uefi/efiapp/main.o
 uefi/barebones/kernel/bin/kernel.elf
 babyBL/src/step2/bin/boot.bin
 uefi/barebones/kernel/obj/kernel.o
+barbones-x86-32/obj/boot.o
+.gitignore
+barbones-x86-32/obj/kernel.o
+barbones-x86-32/bin/duduos.bin
+barbones-x86-32/iso/boot/duduos.bin
+barbones-x86-32/iso/boot/grub/grub.cfg
+barbones-x86-32/duduos-image.iso
