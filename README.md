@@ -6,7 +6,7 @@ Mainly inspired from <https://wiki.osdev.org/Expanded_Main_Page>, where I learn 
 
 ## Step 1 - barbones-x86-32
 
-Source code: <https://github.com/Arnaud80/duduos/tree/master/barbones-x86-32>
+Source code: <https://github.com/Arnaud80/duduos/tree/master/barbones-x86-32>\
 Tutorial: <https://wiki.osdev.org/Bare_Bones>
 
 I started with the barbones-x86-32, where I learn how to create a kernel, launched from Grub.
@@ -22,21 +22,21 @@ Nice ! But that's in 32bits. And I want to know how it's working in 64bits, let'
 
 ## Step 2 - limine-x86-64
 
-Source code: <https://github.com/Arnaud80/duduos/tree/master/limine-x86-64>
+Source code: <https://github.com/Arnaud80/duduos/tree/master/limine-x86-64>\
 Tutorial: <https://wiki.osdev.org/Limine_Bare_Bones>
 
 Very interesting exercise, but I want to understand the full sequence from the power on of my laptop, so Grub usage is not what I want. Let's create a my own Bootloader.
 
 ## Step 3 - babyBL
 
-Source code: <https://github.com/Arnaud80/duduos/tree/master/babyBL> 
+Source code: <https://github.com/Arnaud80/duduos/tree/master/babyBL>\
 Just followed the Step 1 & 2 of the Baby step tutorial: <https://wiki.osdev.org/Category:Babystep>
 
 It was very cool, and I was happy to code in ASM, but quickly I understood that this method is a legacy one, not compatible with my laptop. UEFI seems to be the new standard and the only way to boot my Dell XPS 17 9700 098F, so let's explore that.
 
 ## Step 4 - uefi
 
-Slurce code: <https://github.com/Arnaud80/duduos/tree/master/uefi>
+Slurce code: <https://github.com/Arnaud80/duduos/tree/master/uefi>\
 Tutorial: <https://wiki.osdev.org/UEFI>
 
 Yes! I created my BootLoader and my Kernel who just display a green square on greyback ground ... But I have the basis to continue further now.
