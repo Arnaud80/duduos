@@ -36,14 +36,34 @@ It was very cool, and I was happy to code in ASM, but quickly I understood that 
 
 ## Step 4 - uefi
 
-Slurce code: <https://github.com/Arnaud80/duduos/tree/master/uefi>\
+Source code: <https://github.com/Arnaud80/duduos/tree/master/uefi>\
 Tutorial: <https://wiki.osdev.org/UEFI>
 
 Yes! I created my BootLoader and my Kernel who just display a green square on greyback ground ... But I have the basis to continue further now.
 
-Let's create now my onw gliph or find an opensource one to be abble to simply write information system on the screen.
+Let's create now my onw glyphs (font) or find an opensource one to be abble to simply write information system on the screen.
 
-## Step 5 - Gliph & Information system
+## Step 5 - Information system
+
+Source code:
+Tutorial:
+
+Let's call that duduinfo, my objectives here are :
+
+- Boot the computer with the UEFI Boot Loader
+- Write or find a library to use my own Glyphs or use an open source one
+- Display the information system of the computer
+  - Computer model
+  - RAM
+  - CPU
+  - Graphic adapter
+  - Network card
+  - ...  
+- From here I'll try to more document and structure what I'm doing.
+  - One new README.md file in the project folder for the pre-requesist and tools documentation
+
+
+
 
 
 
