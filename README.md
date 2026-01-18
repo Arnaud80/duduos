@@ -45,8 +45,8 @@ Let's create now my onw glyphs (font) or find an opensource one to be abble to s
 
 ## Step 5 - Information system
 
-Source code: <>\
-Tutorial:
+Source code: <https://github.com/Arnaud80/duduos/tree/master/duduinfo>\
+References:
 - <https://wiki.osdev.org/PC_Screen_Font>
 - <https://wiki.osdev.org/Scalable_Screen_Font>
 

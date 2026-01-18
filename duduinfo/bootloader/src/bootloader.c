@@ -49,6 +49,18 @@ typedef struct {
     UINT32 PixelsPerScanLine; // Number of pixels per horizontal line (may include padding).
 } Framebuffer;
 
+// BootInfo structure to pass system information to the kernel.
+typedef struct {
+    Framebuffer fb;
+    void* MemoryMap;
+    uint64_t MapSize;
+    uint64_t MapKey;
+    uint64_t DescriptorSize;
+    uint32_t DescriptorVersion;
+    void* RSDP;      // ACPI Pointer (Advanced Power Management)
+    void* SMBIOS;    // SMBIOS Pointer (Computer Model, Serial Number)
+} BootInfo;
+
 // --- Helper: Load Kernel ELF ---
 EFI_STATUS LoadKernel(EFI_HANDLE ImageHandle, void **KernelEntry) {
     EFI_STATUS Status;
@@ -128,6 +140,16 @@ EFI_STATUS LoadKernel(EFI_HANDLE ImageHandle, void **KernelEntry) {
     return EFI_SUCCESS;
 }
 
+/* Helper to find ACPI/SMBIOS in the System Configuration Table */
+void* FindConfigurationTable(EFI_SYSTEM_TABLE *SystemTable, EFI_GUID *Guid) {
+    for (UINTN i = 0; i < SystemTable->NumberOfTableEntries; i++) {
+        if (CompareGuid(&SystemTable->ConfigurationTable[i].VendorGuid, Guid)) {
+            return SystemTable->ConfigurationTable[i].VendorTable;
+        }
+    }
+    return NULL;
+}
+
 EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     InitializeLib(ImageHandle, SystemTable);
     
@@ -146,7 +168,25 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     fb.Height = gop->Mode->Info->VerticalResolution;
     fb.PixelsPerScanLine = gop->Mode->Info->PixelsPerScanLine;
 
-    // 2. Load Kernel
+    /* 2. PREPARE BOOT INFO */
+    BootInfo* info;
+    uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData, sizeof(BootInfo), (void**)&info);
+    
+    // Fill Framebuffer info
+    info->fb.BaseAddress = (void*)gop->Mode->FrameBufferBase;
+    info->fb.BufferSize = gop->Mode->FrameBufferSize;
+    info->fb.Width = gop->Mode->Info->HorizontalResolution;
+    info->fb.Height = gop->Mode->Info->VerticalResolution;
+    info->fb.PixelsPerScanLine = gop->Mode->Info->PixelsPerScanLine;
+
+    /* 3. DETECT HARDWARE POINTERS (ACPI / SMBIOS) */
+    EFI_GUID Acpi2Guid = ACPI_20_TABLE_GUID;
+    EFI_GUID SmbiosGuid = SMBIOS_TABLE_GUID;
+    
+    info->RSDP = FindConfigurationTable(SystemTable, &Acpi2Guid);
+    info->SMBIOS = FindConfigurationTable(SystemTable, &SmbiosGuid);
+
+    // 4. Load Kernel
     void *KernelEntry = NULL;
     if (EFI_ERROR(LoadKernel(ImageHandle, &KernelEntry))) {
         Print(L"Kernel Load Failed. Press any key to exit.\r\n");
@@ -158,10 +198,24 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     Print(L"Screen: %dx%d\r\n", fb.Width, fb.Height);
     Print(L"Press any key to boot kernel...\r\n");
 
-    // 3. Wait for Key (Optional, good for debugging)
+    /* 5. GET MEMORY MAP (Crucial for RAM detection) */
+    info->MapSize = 0;
+    info->MemoryMap = NULL;
+    
+    // Get Size
+    uefi_call_wrapper(BS->GetMemoryMap, 5, &info->MapSize, info->MemoryMap, &info->MapKey, &info->DescriptorSize, &info->DescriptorVersion);
+    info->MapSize += info->DescriptorSize * 2; // Safety buffer
+    
+    // Allocate Buffer
+    uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData, info->MapSize, (void **)&info->MemoryMap);
+    
+    // Get Actual Map
+    uefi_call_wrapper(BS->GetMemoryMap, 5, &info->MapSize, info->MemoryMap, &info->MapKey, &info->DescriptorSize, &info->DescriptorVersion);
+
+    // 6. Wait for Key (Optional, good for debugging)
     WaitForSingleEvent(ST->ConIn->WaitForKey, 0);
 
-    // 4. Exit Boot Services
+    // 7. Exit Boot Services
     UINTN MapSize = 0, MapKey, DescriptorSize;
     UINT32 DescriptorVersion;
     EFI_MEMORY_DESCRIPTOR *MemoryMap = NULL;
@@ -174,16 +228,13 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     // Get Actual Map
     uefi_call_wrapper(BS->GetMemoryMap, 5, &MapSize, MemoryMap, &MapKey, &DescriptorSize, &DescriptorVersion);
 
-    // Exit
-    if (EFI_ERROR(uefi_call_wrapper(BS->ExitBootServices, 2, ImageHandle, MapKey))) {
-        Print(L"Error: Could not exit boot services.\r\n");
-        while(1);
-    }
+    /* 6. EXIT BOOT SERVICES */
+    SystemTable->BootServices->ExitBootServices(ImageHandle, info->MapKey);
 
-    // 5. Jump to Kernel
-    typedef void (*KernelStart)(Framebuffer* buffer);
+    // 8. Jump to Kernel
+    typedef void (*KernelStart)(BootInfo* info);
     KernelStart start = (KernelStart)KernelEntry;
-    start(&fb);
+    start(info);
 
     return EFI_SUCCESS;
 }
