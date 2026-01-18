@@ -1,4 +1,13 @@
 #include <stdint.h>
+#include <stddef.h>
+
+/* CONFIGURATION: define this BEFORE including the file */
+#define SSFN_CONSOLEBITMAP_TRUECOLOR   /* Use 32-bit color (if your VESA/GOP is 32-bit) */
+
+/* IMPLEMENTATION: This enables the code compilation */
+#include <ssfn.h>
+
+extern char _binary_font_unifont_17_0_03_sfn_start[];
 
 typedef struct {
     void* BaseAddress;
@@ -18,24 +27,24 @@ void _start(Framebuffer* fb) {
         while (1) asm volatile ("hlt");
     }
 
-    uint32_t* screen = (uint32_t*)fb->BaseAddress;
+    // Pointer to the font data (Variable defined from the linked font object)
+    ssfn_src = (ssfn_font_t*)_binary_font_unifont_17_0_03_sfn_start;
 
-    // 3. Clear Screen (Fill with Dark Gray)
-    // Note: Format is usually BGRA or RGBA. 
-    for (uint32_t y = 0; y < fb->Height; y++) {
-        for (uint32_t x = 0; x < fb->Width; x++) {
-            uint64_t index = (uint64_t)y * fb->PixelsPerScanLine + x;
-            screen[index] = 0xFF202020; // Dark Gray
-        }
-    }
+    // Setup the destination (your framebuffer)
+    ssfn_dst.ptr = fb->BaseAddress;         // Your framebuffer address (e.g., from Multiboot)
+    ssfn_dst.w = fb->Width;                 // Screen width
+    ssfn_dst.h = fb->Height;                // Screen height
+    ssfn_dst.p = fb->PixelsPerScanLine * 4; // Pitch (bytes per line) * 4 for 32-bit color
+    ssfn_dst.x = 0;                         // Cursor X position
+    ssfn_dst.y = 0;                         // Cursor Y position
+    ssfn_dst.fg = 0xFFFFFFFF;               // Foreground color (White)
 
-    // 4. Draw a Green Square at (100, 100)
-    for (uint32_t y = 100; y < 300; y++) {
-        for (uint32_t x = 100; x < 300; x++) {
-            uint64_t index = (uint64_t)y * fb->PixelsPerScanLine + x;
-            screen[index] = 0xFF00FF00; // Green
-        }
-    }
+    /* USAGE: Draw a character */
+    ssfn_putc('H');
+    ssfn_putc('e');
+    ssfn_putc('l');
+    ssfn_putc('l');
+    ssfn_putc('o');
 
     // 5. Hang forever
     while (1) asm volatile ("hlt");

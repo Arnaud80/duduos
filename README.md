@@ -45,8 +45,10 @@ Let's create now my onw glyphs (font) or find an opensource one to be abble to s
 
 ## Step 5 - Information system
 
-Source code:
+Source code: <>\
 Tutorial:
+- <https://wiki.osdev.org/PC_Screen_Font>
+- <https://wiki.osdev.org/Scalable_Screen_Font>
 
 Let's call that duduinfo, my objectives here are :
 
@@ -61,6 +63,25 @@ Let's call that duduinfo, my objectives here are :
   - ...  
 - From here I'll try to more document and structure what I'm doing.
   - One new README.md file in the project folder for the pre-requesist and tools documentation
+
+### Font decisions
+
+PSF (PC Screen Font) or SSFN (Scalable Screen Font)?
+
+I decide to use SSFN who seem more modern and better for scallable font.
+
+To do that
+
+1. Download the GNU Unifont in OTF Format <https://unifoundry.com/unifont/index.html>
+2. Convert it in SSFN format with sfnconv <https://gitlab.com/bztsrc/scalable-font2>
+
+    ```bash
+    sfnconv -U -B 16 myfont.ttf myfont.sfn
+    ```
+
+3. Implementation of the sfn library in the Kernel
+
+
 
 
 

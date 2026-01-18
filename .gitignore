@@ -31,3 +31,4 @@ duduinfo/tools/img/usb.img
 duduinfo/bootloader/obj/bootloader.o
 duduinfo/bootloader/obj/bootloader.so
 duduinfo/bootloader/bin/BOOTX64.EFI
+duduinfo/kernel/obj/font.o
