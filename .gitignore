@@ -25,3 +25,10 @@ barbones-x86-32/bin/duduos.bin
 barbones-x86-32/iso/boot/duduos.bin
 barbones-x86-32/iso/boot/grub/grub.cfg
 barbones-x86-32/duduos-image.iso
+duduinfo/kernel/obj/kernel.o
+duduinfo/kernel/bin/kernel.elf
+duduinfo/tools/img/usb.img
+duduinfo/bootloader/obj/bootloader.o
+duduinfo/bootloader/obj/bootloader.so
+duduinfo/bootloader/bin/BOOTX64.EFI
+duduinfo/kernel/obj/font.o
