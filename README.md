@@ -49,6 +49,8 @@ Source code: <https://github.com/Arnaud80/duduos/tree/master/duduinfo>\
 References:
 - <https://wiki.osdev.org/PC_Screen_Font>
 - <https://wiki.osdev.org/Scalable_Screen_Font>
+- <https://uefi.org/specs/UEFI/2.11/index.html>
+- <https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf>
 
 Let's call that duduinfo, my objectives here are :
 
@@ -80,6 +82,19 @@ To do that
     ```
 
 3. Implementation of the sfn library in the Kernel
+
+### SMBIOS learnings
+
+From the bootloader we are passing to the Kernel the SMBIOS and ACPI memory address.
+The EFI System tables contains severable tables identified with a unique GUID.
+Each GUID refere to different information, the GUID for SMBIOS are :
+
+- EB9D2D31-2D88-11D3-9A16-0090273FC14D for SMBIOS V2
+- F2FD1544-9794-4A2C-992E-E5BBCF20E394 for SMBIOS V3
+
+The SMBIOS buffer contain different data, the TYPE 1 is refering to the System Information containng the Manufacturer information. 
+
+
 
 
 

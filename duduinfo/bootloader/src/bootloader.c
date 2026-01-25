@@ -52,13 +52,13 @@ typedef struct {
 // BootInfo structure to pass system information to the kernel.
 typedef struct {
     Framebuffer fb;
-    void* MemoryMap;
-    uint64_t MapSize;
-    uint64_t MapKey;
-    uint64_t DescriptorSize;
-    uint32_t DescriptorVersion;
-    void* RSDP;      // ACPI Pointer (Advanced Power Management)
-    void* SMBIOS;    // SMBIOS Pointer (Computer Model, Serial Number)
+    void* MemoryMap;            // Pointer to the start of the memory map array
+    uint64_t MapSize;           // Total size of the map in bytes
+    uint64_t MapKey;            // A unique ID required by UEFI to exit boot services
+    uint64_t DescriptorSize;    // Size of one entry in the map (it varies by firmware!)
+    uint32_t DescriptorVersion; // The version of the descriptor structure
+    void* ACPI;                 // Pointer to ACPI Root System Description Pointer (Power/CPU info)
+    void* SMBIOS;               // Pointer to System Management BIOS (Model Name, Serial #, Chassis)
 } BootInfo;
 
 // --- Helper: Load Kernel ELF ---
@@ -140,7 +140,51 @@ EFI_STATUS LoadKernel(EFI_HANDLE ImageHandle, void **KernelEntry) {
     return EFI_SUCCESS;
 }
 
-/* Helper to find ACPI/SMBIOS in the System Configuration Table */
+/* Check for ACPI 2.0+ Table (Preferred) */
+/* GUID: { 0x8868e871, 0xe4f1, 0x11d3, {0xbc, 0x22, 0x00, 0x80, 0xc7, 0x3c, 0x88, 0x81} } */
+int IsAcpi2Guid(EFI_GUID *g) {
+    if (g->Data1 != 0x8868e871) return 0;
+    if (g->Data2 != 0xe4f1)     return 0;
+    if (g->Data3 != 0x11d3)     return 0;
+    if (g->Data4[0] != 0xbc || g->Data4[1] != 0x22) return 0;
+    return 1;
+}
+
+/* Check for ACPI 1.0 Table (Fallback for older hardware/emulators) */
+/* GUID: { 0xeb9d2d30, 0x2d88, 0x11d3, {0x9a, 0x16, 0x00, 0x90, 0x27, 0x3f, 0xc1, 0x4d} } */
+int IsAcpiV1Guid(EFI_GUID *g) {
+    if (g->Data1 != 0xeb9d2d30) return 0;
+    if (g->Data2 != 0x2d88)     return 0;
+    if (g->Data3 != 0x11d3)     return 0;
+    if (g->Data4[0] != 0x9a || g->Data4[1] != 0x16) return 0;
+    return 1;
+}
+
+// Return true if the GUID matches the SMBIOS GUID
+int IsSmbiosV2Guid(EFI_GUID *g) {
+    // SMBIOS v2 GUID: { 0xeb9d2d31, 0x2d88, 0x11d3, {0x9a, 0x16, 0x00, 0x90, 0x27, 0x3f, 0xc1, 0x4d} }
+    if (g->Data1 != 0xeb9d2d31) return 0;
+    if (g->Data2 != 0x2d88) return 0;
+    if (g->Data3 != 0x11d3) return 0;
+    // Check first 2 bytes of Data4 array
+    if (g->Data4[0] != 0x9a || g->Data4[1] != 0x16) return 0;
+    return 1; // It's a match!
+}
+
+//#define SMBIOS3_TABLE_GUID { 0xF2FD1544, 0x9794, 0x4A2C, {0x99, 0x2E, 0xE5, 0xBB, 0xCF, 0x20, 0xE3, 0x94} }
+// Return true if the GUID matches the SMBIOS GUID
+int IsSmbiosV3Guid(EFI_GUID *g) {
+    // SMBIOS3_TABLE_GUID { 0xF2FD1544, 0x9794, 0x4A2C, {0x99, 0x2E, 0xE5, 0xBB, 0xCF, 0x20, 0xE3, 0x94} }
+    if (g->Data1 != 0xF2FD1544) return 0;
+    if (g->Data2 != 0x9794) return 0;
+    if (g->Data3 != 0x4A2C) return 0;
+    // Check first 2 bytes of Data4 array
+    if (g->Data4[0] != 0x99 || g->Data4[1] != 0x2E) return 0;
+    return 1; // It's a match!
+}
+
+// Helper to find ACPI/SMBIOS in the System Configuration Table
+// Don't work the, to check
 void* FindConfigurationTable(EFI_SYSTEM_TABLE *SystemTable, EFI_GUID *Guid) {
     for (UINTN i = 0; i < SystemTable->NumberOfTableEntries; i++) {
         if (CompareGuid(&SystemTable->ConfigurationTable[i].VendorGuid, Guid)) {
@@ -148,6 +192,67 @@ void* FindConfigurationTable(EFI_SYSTEM_TABLE *SystemTable, EFI_GUID *Guid) {
         }
     }
     return NULL;
+}
+
+void* FindSmbiosV2ConfigurationTable(EFI_SYSTEM_TABLE *SystemTable) {
+    for (UINTN i = 0; i < SystemTable->NumberOfTableEntries; i++) {
+        if (IsSmbiosV2Guid(&SystemTable->ConfigurationTable[i].VendorGuid)) {
+            Print(L"Found SMBIOS v2 at Table Index %d\r\n", i);
+            return SystemTable->ConfigurationTable[i].VendorTable;
+        }
+    }
+    Print(L"SMBIOS v2 Table not found\r\n");
+    return NULL;
+}
+
+void* FindSmbiosV3ConfigurationTable(EFI_SYSTEM_TABLE *SystemTable) {
+    for (UINTN i = 0; i < SystemTable->NumberOfTableEntries; i++) {
+        if (IsSmbiosV3Guid(&SystemTable->ConfigurationTable[i].VendorGuid)) {
+            Print(L"Found SMBIOS v3 at Table Index %d\r\n", i);
+            return SystemTable->ConfigurationTable[i].VendorTable;
+        }
+    }
+    Print(L"SMBIOS v3 Table not found\r\n");
+    return NULL;
+}
+
+void* FindAcpiV1ConfigurationTable(EFI_SYSTEM_TABLE *SystemTable) {
+    for (UINTN i = 0; i < SystemTable->NumberOfTableEntries; i++) {
+        if (IsAcpiV1Guid(&SystemTable->ConfigurationTable[i].VendorGuid)) {
+            Print(L"Found ACPI v1 at Table Index %d\r\n", i);
+            return SystemTable->ConfigurationTable[i].VendorTable;
+        }
+    }
+    Print(L"ACPI v1 Table not found\r\n");
+    return NULL;
+}
+
+void DebugDumpConfigTables(EFI_SYSTEM_TABLE *SystemTable) {
+    Print(L"--- EFI SYSTEM TABLES ---\r\n");
+    // Vérification manuelle des GUIDs connus pour afficher un nom
+        EFI_GUID smbios2 = SMBIOS_TABLE_GUID;
+        EFI_GUID smbios3 = SMBIOS3_TABLE_GUID;
+        EFI_GUID acpi2   = ACPI_20_TABLE_GUID;
+        Print(L"REF GUID SMBIOS2_TABLE_GUID: %g\r\n", &smbios2);
+        Print(L"REF GUID SMBIOS3_TABLE_GUID: %g\r\n", &smbios3);
+        Print(L"REF GUID ACPI_20_TABLE_GUID: %g\r\n", &acpi2);
+        
+    for (UINTN i = 0; i < SystemTable->NumberOfTableEntries; i++) {
+        EFI_GUID *guid = &SystemTable->ConfigurationTable[i].VendorGuid;
+        
+        Print(L"Table %d: %g -> ", i, guid);
+        
+        if(IsSmbiosV2Guid(guid)) Print(L"[SMBIOS v2]");
+        else if(IsSmbiosV3Guid(guid)) Print(L"[SMBIOS v3]");
+        else if(IsAcpi2Guid(guid)) Print(L"[ACPI 2.0]");
+        else Print(L"[Inconnu]");
+
+        Print(L"\r\n");
+    }
+    Print(L"--------------------------------------\r\n");
+    
+    // Attendre une touche pour avoir le temps de lire
+    //WaitForSingleEvent(SystemTable->ConIn->WaitForKey, 0);
 }
 
 EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
@@ -182,9 +287,11 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     /* 3. DETECT HARDWARE POINTERS (ACPI / SMBIOS) */
     EFI_GUID Acpi2Guid = ACPI_20_TABLE_GUID;
     EFI_GUID SmbiosGuid = SMBIOS_TABLE_GUID;
+
+    DebugDumpConfigTables(SystemTable);
     
-    info->RSDP = FindConfigurationTable(SystemTable, &Acpi2Guid);
-    info->SMBIOS = FindConfigurationTable(SystemTable, &SmbiosGuid);
+    info->ACPI = FindAcpiV1ConfigurationTable(SystemTable);
+    info->SMBIOS = FindSmbiosV3ConfigurationTable(SystemTable);
 
     // 4. Load Kernel
     void *KernelEntry = NULL;

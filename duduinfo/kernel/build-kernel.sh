@@ -7,7 +7,7 @@ export PATH="$HOME/toolchain/x86_64-elf-7.5.0-Linux-x86_64/bin:$PATH"
 # -fno-pic: Generate code with absolute addresses (essential for -Ttext 0x100000)
 # -mno-*: Disable FPU/SSE usage in the kernel (safe for OS dev)
 echo "Compiling C sources..."
-x86_64-elf-gcc -ffreestanding -fno-pic -mno-red-zone -mno-mmx -mno-sse -mno-sse2 -I lib -c src/kernel.c -o obj/kernel.o
+x86_64-elf-gcc -I/usr/include/efi -ffreestanding -fno-pic -mno-red-zone -mno-mmx -mno-sse -mno-sse2 -I lib -c src/kernel.c -o obj/kernel.o
 
 # 2. CONVERT FONT (New Step)
 # This converts the raw .sfn file into a linkable .o object file.
