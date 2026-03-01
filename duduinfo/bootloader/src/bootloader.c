@@ -291,7 +291,8 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
     DebugDumpConfigTables(SystemTable);
     
     info->ACPI = FindAcpiV1ConfigurationTable(SystemTable);
-    info->SMBIOS = FindSmbiosV3ConfigurationTable(SystemTable);
+    //info->SMBIOS = FindSmbiosV3ConfigurationTable(SystemTable);
+    info->SMBIOS = FindSmbiosV2ConfigurationTable(SystemTable);
 
     // 4. Load Kernel
     void *KernelEntry = NULL;

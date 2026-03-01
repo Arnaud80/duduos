@@ -42,6 +42,25 @@ typedef struct {
     uint64_t    TableAddress;      // <--- ADRESSE PHYSIQUE 64-BITS vers les tables réelles
 } SMBIOS_V3;
 
+typedef struct {
+    char        Anchor[4];           // " _SM_" (0x5F 0x53 0x4D 0x5F)
+    uint8_t     Checksum;            // Checksum de l'Entry Point entier
+    uint8_t     Length;              // Longueur de l'Entry Point (0x1F = 31 octets)
+    uint8_t     MajorVersion;        // ex: 2
+    uint8_t     MinorVersion;        // ex: 8
+    uint16_t    MaxStructureSize;    // Taille de la plus grande structure
+    uint8_t     EntryPointRevision;  // Révision de l'Entry Point
+    uint8_t     FormattedArea[5];    // Réservé
+    
+    /* --- INTERMEDIATE (DMI) SECTION --- */
+    char        IntermediateAnchor[5]; // "_DMI_" (0x5F 0x44 0x4D 0x49 0x5F)
+    uint8_t     IntermediateChecksum;  // Checksum de la section intermédiaire
+    uint16_t    TableLength;           // Longueur totale des tables
+    uint32_t    TableAddress;          // <--- ATTENTION : ADRESSE 32-BITS
+    uint16_t    StructureCount;        // Nombre total de structures
+    uint8_t     BcdRevision;           // Révision SMBIOS en BCD
+} SMBIOS_V2;
+
 // En-tête commun à toutes les structures SMBIOS
 typedef struct {
     uint8_t Type;
@@ -62,10 +81,10 @@ typedef struct {
     uint8_t FamilyStrIdx;
 } SYSTEM_INFORMATION;
 
-// SMBIOS structure retrieval function
+// SMBIOSV3 structure retrieval function
 // Type structure reference:
 // https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf
-void* get_smbios_structure(uint64_t table_address, uint64_t max_size, uint8_t target_type) {
+void* get_smbiosV3_structure(uint64_t table_address, uint64_t max_size, uint8_t target_type) {
     uint8_t* ptr = (uint8_t*)table_address;
     uint8_t* end = ptr + max_size;
 
@@ -74,6 +93,40 @@ void* get_smbios_structure(uint64_t table_address, uint64_t max_size, uint8_t ta
 
         // Are we at the end of the structures?
         if (hdr->Type == 127) return NULL;
+
+        // Is this the structure we are looking for?
+        if (hdr->Type == target_type) {
+            return (void*)ptr; // Trouvé !
+        }
+        
+        // 1. Jump to the next structure
+        ptr += hdr->Length;
+
+        // 2. Skip the string heap section
+        // Look for the double-null terminator (\0\0)
+        while (ptr < end) {
+            if (ptr[0] == 0 && ptr[1] == 0) {
+                ptr += 2; // Skip the two nulls
+                break; 
+            }
+            ptr++;
+        }
+    }
+    return NULL; // Not found
+}
+
+// SMBIOSV2 structure retrieval function
+// Type structure reference:
+// https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.9.0.pdf
+void* get_smbiosV2_structure(uint64_t table_address, uint16_t table_length, uint16_t structure_count, uint8_t target_type) {
+    uint8_t* ptr = (uint8_t*)table_address;
+    uint8_t* end = ptr + table_length;
+
+    while (ptr < end) {
+        SMBIOS_HEADER* hdr = (SMBIOS_HEADER*)ptr;
+
+        // Are we at the end of the structures?
+        if (hdr->Type == structure_count) return NULL;
 
         // Is this the structure we are looking for?
         if (hdr->Type == target_type) {
@@ -110,20 +163,6 @@ const char* get_smbios_string(SMBIOS_HEADER* hdr, uint8_t string_index) {
     }
     return str;
 }
-
-/*typedef struct {
-    uint8_t type;
-    uint8_t length;
-    uint16_t handle;
-    char* manufacturer;
-    char* product_name;
-    char* version;
-    char* serial_number;
-    uint8_t uuid[16];
-    char* wake_up_type;
-    char* sku_number;
-    char* family;
-} SystemInformation;*/
 
 void kprint(char *str) {
     while (*str) {
@@ -280,6 +319,8 @@ void _start(BootInfo* info) {
     {
         // Print the SMBIOS information
         char* str;
+        
+        /* CODE FOR SMBIOS V3 
         SMBIOS_V3* smbios=info->SMBIOS;
         kprint("SMBIOS detected with anchor ");
         kprintn(smbios->Anchor, sizeof(smbios->Anchor));
@@ -287,26 +328,46 @@ void _start(BootInfo* info) {
         kprintn(itostr(smbios->MajorVersion, str, 10), 1);
         kprint(".");
         kprintn(itostr(smbios->MinorVersion, str, 10), 1);
-        kprint(".");
-        kprintn(itostr(smbios->DocRev, str, 10), 1);
         kprint("\n");
-        
+
         // Search for System Information (Type 1)
-        SYSTEM_INFORMATION* sys_info = (SYSTEM_INFORMATION*)get_smbios_structure(
+        SYSTEM_INFORMATION* sys_info = (SYSTEM_INFORMATION*)get_smbiosV3_structure(
             smbios->TableAddress, 
             smbios->TableMaximumSize, 
             1 // Type 1 = System Info
         );
+        */
+
+        // CODE FOR SMBIOS V2
+        SMBIOS_V2* smbios=info->SMBIOS;
+        kprint("SMBIOS detected with anchor ");
+        kprintn(smbios->Anchor, sizeof(smbios->Anchor));
+        kprint(", version ");
+        kprintn(itostr(smbios->MajorVersion, str, 10), 1);
+        kprint(".");
+        kprintn(itostr(smbios->MinorVersion, str, 10), 1);
+        kprint("\n");
+
+        // Search for System Information (Type 1)
+        SYSTEM_INFORMATION* sys_info = (SYSTEM_INFORMATION*)get_smbiosV2_structure(
+            smbios->TableAddress, 
+            smbios->TableLength,
+            smbios->StructureCount,
+            1 // Type 1 = System Info
+        );
 
         if (sys_info) {
-            kprint("System Information Found:\n");
+            kprint("System Information Found from SMBIOS V2.1:\n");
 
             // Retrieve and print Manufacturer and Product Name
             const char* manufacturer = get_smbios_string(&sys_info->Header, sys_info->ManufacturerStrIdx);
             const char* product = get_smbios_string(&sys_info->Header, sys_info->ProductNameStrIdx);
+            const char* family = get_smbios_string(&sys_info->Header, sys_info->FamilyStrIdx);
 
             kprint("  Manufacturer: "); kprint((char*)manufacturer); kprint("\n");
             kprint("  Product: ");      kprint((char*)product);      kprint("\n");
+            kprint("  Family: ");       kprint((char*)family);       kprint("\n");
+            
         } else {
             kprint("System Information structure not found.\n");
         }
