@@ -43,7 +43,7 @@ Yes! I created my BootLoader and my Kernel who just display a green square on gr
 
 Let's create now my onw glyphs (font) or find an opensource one to be abble to simply write information system on the screen.
 
-## Step 5 - Information system
+## Step 5 - duduinfo (Information system)
 
 Source code: <https://github.com/Arnaud80/duduos/tree/master/duduinfo>\
 References:
@@ -92,11 +92,16 @@ Each GUID refere to different information, the GUID for SMBIOS are :
 - EB9D2D31-2D88-11D3-9A16-0090273FC14D for SMBIOS V2
 - F2FD1544-9794-4A2C-992E-E5BBCF20E394 for SMBIOS V3
 
-The SMBIOS buffer contain different data, the TYPE 1 is refering to the System Information containng the Manufacturer information. 
+The SMBIOS buffer contain different data, the TYPE 1 is refering to the System Information containing the Manufacturer information.
 
+### Results
 
-
-
+I'm suprise, that my DELL XPS 9700 is using SMBIOS V2, more accuratly the v3.2 of the V2 ^^
+I'm adding the screenshots of my QEMU Boot and the pictures of my Laptop in the folder doc/images.
+![DELL XPS 9700 Bootloader](./duduinfo/doc/images/DELL%20XPS%209700%20-%20bootloader.jpg)
+![DELL XPS 9700 Kernel](./duduinfo/doc/images/DELL%20XPS%209700%20-%20kernel.jpg)
+![QEMU BootLoader](./duduinfo/doc/images/QEMU-bootloader.png)
+![QEMU Kernel](./duduinfo/doc/images/QEMU-kernel.png)
 
 
 
